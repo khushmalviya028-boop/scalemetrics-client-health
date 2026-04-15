@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScaleMetrics - Client Health Decision Tool</title>
+<style>
+  :root {
+    --primary: #1a2744;
+    --primary-light: #2c3e6b;
+    --accent: #3b82f6;
+    --green: #16a34a;
+    --yellow: #ca8a04;
+    --orange: #ea580c;
+    --red: #dc2626;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --text-muted: #64748b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .header {
+    background: var(--primary);
+    color: white;
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  .header .subtitle {
+    font-size: 13px;
+    opacity: 0.7;
+    margin-top: 2px;
+  }
+
+  .logo {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    opacity: 0.9;
+  }
+
+  .logo-bar {
+    width: 28px;
+    height: 5px;
+    background: white;
+    border-radius: 2px;
+  }
+
+  .logo-bar:nth-child(2) { margin-left: 8px; }
+  .logo-bar:nth-child(3) { margin-left: 16px; }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    background: var(--primary);
+    padding: 4px;
+    border-radius: 10px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 12px 16px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.6);
+    transition: all 0.2s;
+    border: none;
+    background: none;
+  }
+
+  .tab.active {
+    background: white;
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  .tab:hover:not(.active) { color: white; background: rgba(255,255,255,0.1); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+
+  .card h2 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--primary);
+  }
+
+  .card .desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+
+  /* Scoring Criteria */
+  .criterion {
+    margin-bottom: 22px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .criterion:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+  .criterion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .criterion-label {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .criterion-weight {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+
+  .criterion-help {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 13px;
+  }
+
+  .option:hover { border-color: var(--accent); background: #f0f7ff; }
+  .option.selected { border-color: var(--accent); background: #eff6ff; }
+
+  .option input[type="radio"] { display: none; }
+
+  .option .radio {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #cbd5e1;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .option.selected .radio {
+    border-color: var(--accent);
+  }
+
+  .option.selected .radio::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  .option .score-badge {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+
+  /* Client Info */
+  .input-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .input-group {
+    flex: 1;
+  }
+
+  .input-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .input-group input, .input-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text);
+    background: white;
+    transition: border-color 0.15s;
+  }
+
+  .input-group input:focus, .input-group select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+  }
+
+  /* Result Panel */
+  .result-panel {
+    display: none;
+    margin-top: 24px;
+  }
+
+  .result-panel.visible { display: block; }
+
+  .score-display {
+    text-align: center;
+    padding: 32px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+  }
+
+  .score-display.green { background: linear-gradient(135deg, #f0fdf4, #dcfce7); border: 2px solid #86efac; }
+  .score-display.yellow { background: linear-gradient(135deg, #fefce8, #fef9c3); border: 2px solid #fde047; }
+  .score-display.orange { background: linear-gradient(135deg, #fff7ed, #ffedd5); border: 2px solid #fdba74; }
+  .score-display.red { background: linear-gradient(135deg, #fef2f2, #fee2e2); border: 2px solid #fca5a5; }
+
+  .score-number {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .score-display.green .score-number { color: var(--green); }
+  .score-display.yellow .score-number { color: var(--yellow); }
+  .score-display.orange .score-number { color: var(--orange); }
+  .score-display.red .score-number { color: var(--red); }
+
+  .score-max {
+    font-size: 18px;
+    color: var(--text-muted);
+  }
+
+  .score-label {
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+
+  .score-display.green .score-label { color: var(--green); }
+  .score-display.yellow .score-label { color: var(--yellow); }
+  .score-display.orange .score-label { color: var(--orange); }
+  .score-display.red .score-label { color: var(--red); }
+
+  /* Decision Box */
+  .decision-box {
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .decision-box h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .decision-box ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .decision-box li {
+    padding: 8px 0;
+    font-size: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+
+  .decision-box li:last-child { border-bottom: none; }
+
+  .decision-box li .icon { flex-shrink: 0; font-size: 16px; }
+
+  .decision-box.action-green { background: #f0fdf4; border: 1px solid #bbf7d0; }
+  .decision-box.action-yellow { background: #fefce8; border: 1px solid #fef08a; }
+  .decision-box.action-orange { background: #fff7ed; border: 1px solid #fed7aa; }
+  .decision-box.action-red { background: #fef2f2; border: 1px solid #fecaca; }
+
+  /* Interest Decision -- Standalone Block */
+  .interest-block {
+    border-radius: 14px;
+    margin-top: 20px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+  }
+
+  .interest-header {
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .interest-header.yes { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+  .interest-header.no { background: linear-gradient(135deg, var(--green), #15803d); }
+
+  .interest-header .question {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.85);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .interest-verdict {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .interest-verdict .badge {
+    font-size: 28px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: -0.5px;
+  }
+
+  .interest-verdict .badge-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+
+  .interest-body {
+    padding: 24px 28px;
+    background: white;
+  }
+
+  .interest-body h4 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 12px;
+  }
+
+  .interest-reason {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .interest-reason:last-child { border-bottom: none; }
+
+  .interest-reason .bullet {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 1px;
+  }
+
+  .interest-reason .bullet.yes-b { background: #fee2e2; color: var(--red); }
+  .interest-reason .bullet.no-b { background: #dcfce7; color: var(--green); }
+
+  .interest-calc-box {
+    margin-top: 16px;
+    background: #f8fafc;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+
+  .interest-calc-box h5 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+
+  .calc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    font-size: 14px;
+  }
+
+  .calc-row.total {
+    border-top: 2px solid var(--primary);
+    margin-top: 6px;
+    padding-top: 10px;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--primary);
+  }
+
+  .interest-when {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: #eff6ff;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+  }
+
+  .interest-when strong { font-size: 13px; color: var(--primary); }
+  .interest-when p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+  .interest-conditions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .condition-card {
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  .condition-card.met { background: #fee2e2; border: 1px solid #fecaca; }
+  .condition-card.not-met { background: #f0fdf4; border: 1px solid #bbf7d0; }
+
+  .condition-card .cond-label {
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .condition-card.met .cond-label { color: var(--red); }
+  .condition-card.not-met .cond-label { color: var(--green); }
+
+  /* Button */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 28px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .btn:hover { background: var(--primary-light); transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: white;
+    color: var(--primary);
+    border: 2px solid var(--primary);
+  }
+
+  .btn-secondary:hover { background: #f8fafc; }
+
+  /* Progress Bar */
+  .progress-bar {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  /* Score Breakdown */
+  .breakdown-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .breakdown-table th {
+    text-align: left;
+    padding: 10px 12px;
+    background: #f8fafc;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    border-bottom: 2px solid var(--border);
+  }
+
+  .breakdown-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .breakdown-table tr:last-child td { border-bottom: none; }
+
+  .bar-cell {
+    width: 120px;
+  }
+
+  .mini-bar {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .mini-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s;
+  }
+
+  /* How it works */
+  .how-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .how-item {
+    text-align: center;
+    padding: 20px 12px;
+    background: #f8fafc;
+    border-radius: 10px;
+  }
+
+  .how-item .num {
+    width: 32px;
+    height: 32px;
+    background: var(--primary);
+    color: white;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+
+  .how-item h4 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .how-item p { font-size: 12px; color: var(--text-muted); }
+
+  /* Score Legend */
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .legend-item {
+    padding: 14px;
+    border-radius: 10px;
+    text-align: center;
+  }
+
+  .legend-item.l-green { background: #f0fdf4; border: 1px solid #bbf7d0; }
+  .legend-item.l-yellow { background: #fefce8; border: 1px solid #fef08a; }
+  .legend-item.l-orange { background: #fff7ed; border: 1px solid #fed7aa; }
+  .legend-item.l-red { background: #fef2f2; border: 1px solid #fecaca; }
+
+  .legend-item .range { font-size: 20px; font-weight: 700; }
+  .legend-item.l-green .range { color: var(--green); }
+  .legend-item.l-yellow .range { color: var(--yellow); }
+  .legend-item.l-orange .range { color: var(--orange); }
+  .legend-item.l-red .range { color: var(--red); }
+
+  .legend-item .label { font-size: 12px; font-weight: 600; margin-top: 2px; }
+  .legend-item .action { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  /* Print */
+  .print-btn {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 48px;
+    height: 48px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  @media print {
+    .tabs, .print-btn, .btn { display: none; }
+    .tab-content { display: block !important; page-break-inside: avoid; }
+    .result-panel { display: block !important; }
+    body { background: white; }
+    .header { background: var(--primary) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  @media (max-width: 640px) {
+    .how-grid, .legend { grid-template-columns: repeat(2, 1fr); }
+    .input-row { flex-direction: column; }
+    .header { padding: 16px 20px; }
+    .container { padding: 20px 16px; }
+  }
+
+  /* Swiss legal note */
+  .legal-note {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: #f8fafc;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-top: 16px;
+    border-left: 3px solid var(--primary);
+  }
+
+  /* Flowchart */
+  .flowchart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 20px 0;
+  }
+
+  .flow-node {
+    padding: 14px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    min-width: 260px;
+    position: relative;
+  }
+
+  .flow-node.start { background: var(--primary); color: white; }
+  .flow-node.question { background: #eff6ff; border: 2px solid var(--accent); color: var(--primary); border-radius: 10px; }
+  .flow-node.action-g { background: #dcfce7; border: 2px solid #86efac; color: #15803d; }
+  .flow-node.action-y { background: #fef9c3; border: 2px solid #fde047; color: #a16207; }
+  .flow-node.action-o { background: #ffedd5; border: 2px solid #fdba74; color: #c2410c; }
+  .flow-node.action-r { background: #fee2e2; border: 2px solid #fca5a5; color: #dc2626; }
+
+  .flow-arrow {
+    width: 2px;
+    height: 28px;
+    background: #cbd5e1;
+    position: relative;
+  }
+
+  .flow-arrow::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid #cbd5e1;
+  }
+
+  .flow-arrow-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin: 4px 0;
+  }
+
+  .flow-branch {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .flow-branch-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  /* Tooltip */
+  .info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    background: #e2e8f0;
+    color: var(--text-muted);
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: help;
+    margin-left: 4px;
+    position: relative;
+  }
+
+  .info-icon:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--primary);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    white-space: nowrap;
+    z-index: 10;
+    margin-bottom: 6px;
+  }
+
+  .reset-link {
+    font-size: 13px;
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: underline;
+    text-align: center;
+    display: block;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Client Health Decision Tool</h1>
+    <div class="subtitle">ScaleMetrics AG -- Receivable Risk Assessment</div>
+  </div>
+  <div class="logo">
+    <div class="logo-bar"></div>
+    <div class="logo-bar"></div>
+    <div class="logo-bar"></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('assess')">1. Assess Client</button>
+    <button class="tab" onclick="switchTab('result')">2. Decision & Action</button>
+    <button class="tab" onclick="switchTab('guide')">3. How It Works</button>
+  </div>
+
+  <!-- TAB 1: ASSESSMENT -->
+  <div id="tab-assess" class="tab-content active">
+
+    <div class="card">
+      <h2>Client Information</h2>
+      <div class="desc">Enter the client details. This helps track assessments over time.</div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>Client / Company Name</label>
+          <input type="text" id="clientName" placeholder="e.g. Acme GmbH">
+        </div>
+        <div class="input-group">
+          <label>Assessment Date</label>
+          <input type="date" id="assessDate" value="">
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>Monthly Recurring Revenue (CHF)</label>
+          <input type="number" id="clientMRR" placeholder="e.g. 3500">
+        </div>
+        <div class="input-group">
+          <label>Total Outstanding Receivables (CHF)</label>
+          <input type="number" id="clientAR" placeholder="e.g. 12000">
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+
+    <!-- Criterion 1: Payment History -->
+    <div class="card">
+      <div class="criterion">
+        <div class="criterion-header">
+          <span class="criterion-label">1. Payment History (last 6 months)</span>
+          <span class="criterion-weight">Weight: 25%</span>
+        </div>
+        <div class="criterion-help">How reliably has this client paid invoices in the past 6 months?</div>
+        <div class="options" data-criterion="payment_history" data-weight="25">
+          <label class="option" onclick="selectOption(this, 10)">
+            <input type="radio" name="c1">
+            <span class="radio"></span>
+            <span>Always pays on time or early (0 late payments)</span>
+            <span class="score-badge">10 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 7)">
+            <input type="radio" name="c1">
+            <span class="radio"></span>
+            <span>Mostly on time, occasional 1-2 week delay (1-2 late)</span>
+            <span class="score-badge">7 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 4)">
+            <input type="radio" name="c1">
+            <span class="radio"></span>
+            <span>Frequently late, needs reminders (3+ late payments)</span>
+            <span class="score-badge">4 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 1)">
+            <input type="radio" name="c1">
+            <span class="radio"></span>
+            <span>Rarely pays without escalation or has unpaid invoices > 90 days</span>
+            <span class="score-badge">1 pt</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Criterion 2: Invoice Aging -->
+    <div class="card">
+      <div class="criterion">
+        <div class="criterion-header">
+          <span class="criterion-label">2. Current Invoice Aging</span>
+          <span class="criterion-weight">Weight: 20%</span>
+        </div>
+        <div class="criterion-help">What is the oldest unpaid invoice right now?</div>
+        <div class="options" data-criterion="invoice_aging" data-weight="20">
+          <label class="option" onclick="selectOption(this, 10)">
+            <input type="radio" name="c2">
+            <span class="radio"></span>
+            <span>No overdue invoices (all within payment terms)</span>
+            <span class="score-badge">10 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 7)">
+            <input type="radio" name="c2">
+            <span class="radio"></span>
+            <span>1-30 days overdue</span>
+            <span class="score-badge">7 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 4)">
+            <input type="radio" name="c2">
+            <span class="radio"></span>
+            <span>31-60 days overdue</span>
+            <span class="score-badge">4 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 2)">
+            <input type="radio" name="c2">
+            <span class="radio"></span>
+            <span>61-90 days overdue</span>
+            <span class="score-badge">2 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 0)">
+            <input type="radio" name="c2">
+            <span class="radio"></span>
+            <span>90+ days overdue</span>
+            <span class="score-badge">0 pts</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Criterion 3: Communication -->
+    <div class="card">
+      <div class="criterion">
+        <div class="criterion-header">
+          <span class="criterion-label">3. Communication & Responsiveness</span>
+          <span class="criterion-weight">Weight: 20%</span>
+        </div>
+        <div class="criterion-help">When you reach out about invoices or project matters, how does the client respond?</div>
+        <div class="options" data-criterion="communication" data-weight="20">
+          <label class="option" onclick="selectOption(this, 10)">
+            <input type="radio" name="c3">
+            <span class="radio"></span>
+            <span>Always responsive, acknowledges issues, proactive communication</span>
+            <span class="score-badge">10 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 7)">
+            <input type="radio" name="c3">
+            <span class="radio"></span>
+            <span>Usually responds within 2-3 days, occasionally needs follow-up</span>
+            <span class="score-badge">7 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 3)">
+            <input type="radio" name="c3">
+            <span class="radio"></span>
+            <span>Hard to reach, ignores payment reminders, delays responses > 1 week</span>
+            <span class="score-badge">3 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 0)">
+            <input type="radio" name="c3">
+            <span class="radio"></span>
+            <span>Unreachable / ghosting -- no response to multiple contact attempts</span>
+            <span class="score-badge">0 pts</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Criterion 4: Business Stability -->
+    <div class="card">
+      <div class="criterion">
+        <div class="criterion-header">
+          <span class="criterion-label">4. Client Business Stability</span>
+          <span class="criterion-weight">Weight: 15%</span>
+        </div>
+        <div class="criterion-help">Based on what you know, how stable is the client's business?</div>
+        <div class="options" data-criterion="stability" data-weight="15">
+          <label class="option" onclick="selectOption(this, 10)">
+            <input type="radio" name="c4">
+            <span class="radio"></span>
+            <span>Stable or growing business, no signs of financial distress</span>
+            <span class="score-badge">10 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 6)">
+            <input type="radio" name="c4">
+            <span class="radio"></span>
+            <span>Some uncertainty (layoffs, pivot, market downturn) but still operating</span>
+            <span class="score-badge">6 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 2)">
+            <input type="radio" name="c4">
+            <span class="radio"></span>
+            <span>Visible financial trouble (creditor issues, shrinking team, legal disputes)</span>
+            <span class="score-badge">2 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 0)">
+            <input type="radio" name="c4">
+            <span class="radio"></span>
+            <span>Bankrupt, in liquidation, or effectively insolvent</span>
+            <span class="score-badge">0 pts</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Criterion 5: Revenue Importance -->
+    <div class="card">
+      <div class="criterion">
+        <div class="criterion-header">
+          <span class="criterion-label">5. Revenue Significance to ScaleMetrics</span>
+          <span class="criterion-weight">Weight: 10%</span>
+        </div>
+        <div class="criterion-help">How important is this client's revenue compared to your total revenue?</div>
+        <div class="options" data-criterion="revenue_significance" data-weight="10">
+          <label class="option" onclick="selectOption(this, 10)">
+            <input type="radio" name="c5">
+            <span class="radio"></span>
+            <span>Small client (< 5% of total revenue) -- easy to replace</span>
+            <span class="score-badge">10 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 6)">
+            <input type="radio" name="c5">
+            <span class="radio"></span>
+            <span>Medium client (5-15% of revenue) -- would notice the loss</span>
+            <span class="score-badge">6 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 3)">
+            <input type="radio" name="c5">
+            <span class="radio"></span>
+            <span>Large client (15-30% of revenue) -- significant impact if lost</span>
+            <span class="score-badge">3 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 1)">
+            <input type="radio" name="c5">
+            <span class="radio"></span>
+            <span>Key client (> 30% of revenue) -- critical dependency</span>
+            <span class="score-badge">1 pt</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Criterion 6: Dispute History -->
+    <div class="card">
+      <div class="criterion">
+        <div class="criterion-header">
+          <span class="criterion-label">6. Dispute & Scope Creep History</span>
+          <span class="criterion-weight">Weight: 10%</span>
+        </div>
+        <div class="criterion-help">Does this client dispute invoices, demand free work, or constantly push scope?</div>
+        <div class="options" data-criterion="disputes" data-weight="10">
+          <label class="option" onclick="selectOption(this, 10)">
+            <input type="radio" name="c6">
+            <span class="radio"></span>
+            <span>No disputes; respects scope and agreements</span>
+            <span class="score-badge">10 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 6)">
+            <input type="radio" name="c6">
+            <span class="radio"></span>
+            <span>Occasional minor disputes, resolved amicably</span>
+            <span class="score-badge">6 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 3)">
+            <input type="radio" name="c6">
+            <span class="radio"></span>
+            <span>Frequent disputes, withholds payment over disagreements</span>
+            <span class="score-badge">3 pts</span>
+          </label>
+          <label class="option" onclick="selectOption(this, 0)">
+            <input type="radio" name="c6">
+            <span class="radio"></span>
+            <span>Actively disputes most invoices, refuses to pay for completed work</span>
+            <span class="score-badge">0 pts</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn" id="calcBtn" onclick="calculateScore()" disabled>
+      Calculate Client Health Score
+    </button>
+  </div>
+
+  <!-- TAB 2: RESULTS -->
+  <div id="tab-result" class="tab-content">
+    <div id="noResult" class="card" style="text-align:center; padding:48px;">
+      <p style="font-size:18px; font-weight:600; margin-bottom:8px;">No assessment yet</p>
+      <p style="color:var(--text-muted);">Go to "Assess Client" tab and complete the scoring first.</p>
+    </div>
+
+    <div class="result-panel" id="resultPanel">
+      <div class="card" id="clientSummaryCard" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h2 id="resultClientName" style="font-size:20px;"></h2>
+            <div style="color:var(--text-muted); font-size:13px;">
+              Assessed: <span id="resultDate"></span> |
+              MRR: CHF <span id="resultMRR"></span> |
+              Outstanding: CHF <span id="resultAR"></span>
+            </div>
+          </div>
+          <div id="arRatio" style="text-align:right;"></div>
+        </div>
+      </div>
+
+      <div class="score-display" id="scoreDisplay">
+        <div class="score-number"><span id="totalScore">0</span><span class="score-max"> / 100</span></div>
+        <div class="score-label" id="scoreLabel"></div>
+      </div>
+
+      <!-- Breakdown -->
+      <div class="card">
+        <h2>Score Breakdown</h2>
+        <table class="breakdown-table">
+          <thead>
+            <tr>
+              <th>Criterion</th>
+              <th>Weight</th>
+              <th>Raw</th>
+              <th>Weighted</th>
+              <th style="width:120px">Bar</th>
+            </tr>
+          </thead>
+          <tbody id="breakdownBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Decision -->
+      <div id="decisionContainer"></div>
+
+      <!-- Interest Decision -->
+      <div id="interestContainer"></div>
+
+      <!-- Legal Note -->
+      <div class="legal-note">
+        <strong>Swiss Legal Basis for 5% Interest:</strong> Under Swiss Code of Obligations (OR Art. 104), a default interest rate of 5% per annum applies automatically when a debtor is in default (Verzugszins). You should reference this in your General Terms & Conditions (AGB) and on invoices. Ensure your payment terms clearly state the due date (e.g., 30 days net) and that interest will be charged from the day after the due date.
+      </div>
+
+      <div style="display:flex; gap:12px; margin-top:20px;">
+        <button class="btn" onclick="window.print();" style="flex:1;">Print / Save as PDF</button>
+        <button class="btn btn-secondary" onclick="resetAll()" style="flex:1;">New Assessment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: HOW IT WORKS -->
+  <div id="tab-guide" class="tab-content">
+    <div class="card">
+      <h2>How the Client Health Score Works</h2>
+      <div class="desc">A weighted scoring system that objectively assesses client risk and recommends actions.</div>
+
+      <div class="how-grid">
+        <div class="how-item">
+          <div class="num">1</div>
+          <h4>Answer 6 Questions</h4>
+          <p>Rate the client on payment history, aging, communication, stability, revenue significance & disputes</p>
+        </div>
+        <div class="how-item">
+          <div class="num">2</div>
+          <h4>Weighted Scoring</h4>
+          <p>Each criterion has a weight reflecting its importance. Total = weighted average out of 100</p>
+        </div>
+        <div class="how-item">
+          <div class="num">3</div>
+          <h4>Get a Decision</h4>
+          <p>Score maps to a clear zone: Healthy, Watch, At Risk, or Critical with specific actions</p>
+        </div>
+        <div class="how-item">
+          <div class="num">4</div>
+          <h4>Take Action</h4>
+          <p>Follow the recommended action plan including interest charges, prepayment, or service limits</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Score Zones & Recommended Actions</h2>
+      <div class="legend">
+        <div class="legend-item l-green">
+          <div class="range">75-100</div>
+          <div class="label">HEALTHY</div>
+          <div class="action">Continue normally. Standard invoicing.</div>
+        </div>
+        <div class="legend-item l-yellow">
+          <div class="range">50-74</div>
+          <div class="label">WATCH</div>
+          <div class="action">Charge 5% interest. No ad-hoc work. Subscription only.</div>
+        </div>
+        <div class="legend-item l-orange">
+          <div class="range">25-49</div>
+          <div class="label">AT RISK</div>
+          <div class="action">Require prepayment. Charge interest. Escalate.</div>
+        </div>
+        <div class="legend-item l-red">
+          <div class="range">0-24</div>
+          <div class="label">CRITICAL</div>
+          <div class="action">Stop all work. Collect debt. Consider legal action.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Decision Flowchart</h2>
+      <div class="desc">Visual overview of the decision process</div>
+      <div class="flowchart">
+        <div class="flow-node start">Run Client Health Assessment</div>
+        <div class="flow-arrow"></div>
+        <div class="flow-node question">Score >= 75?</div>
+        <div class="flow-branch" style="margin-top: 10px;">
+          <div class="flow-branch-item">
+            <div class="flow-arrow-label">YES</div>
+            <div class="flow-arrow" style="height:20px"></div>
+            <div class="flow-node action-g">HEALTHY<br><small>Continue work. Standard terms.</small></div>
+          </div>
+          <div class="flow-branch-item">
+            <div class="flow-arrow-label">NO</div>
+            <div class="flow-arrow" style="height:20px"></div>
+            <div class="flow-node question">Score >= 50?</div>
+            <div class="flow-branch" style="margin-top: 10px;">
+              <div class="flow-branch-item">
+                <div class="flow-arrow-label">YES</div>
+                <div class="flow-arrow" style="height:20px"></div>
+                <div class="flow-node action-y">WATCH<br><small>Charge 5% interest.<br>Subscription only.</small></div>
+              </div>
+              <div class="flow-branch-item">
+                <div class="flow-arrow-label">NO</div>
+                <div class="flow-arrow" style="height:20px"></div>
+                <div class="flow-node question">Score >= 25?</div>
+                <div class="flow-branch" style="margin-top: 10px;">
+                  <div class="flow-branch-item">
+                    <div class="flow-arrow-label">YES</div>
+                    <div class="flow-arrow" style="height:20px"></div>
+                    <div class="flow-node action-o">AT RISK<br><small>Prepayment required.<br>Charge interest. Limit scope.</small></div>
+                  </div>
+                  <div class="flow-branch-item">
+                    <div class="flow-arrow-label">NO</div>
+                    <div class="flow-arrow" style="height:20px"></div>
+                    <div class="flow-node action-r">CRITICAL<br><small>Stop work immediately.<br>Formal debt collection.</small></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Scoring Weights Explained</h2>
+      <table class="breakdown-table">
+        <thead>
+          <tr><th>Criterion</th><th>Weight</th><th>Why This Weight?</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Payment History</strong></td><td>25%</td><td>Past behavior is the strongest predictor of future payments</td></tr>
+          <tr><td><strong>Invoice Aging</strong></td><td>20%</td><td>Current overdue amount directly measures risk exposure right now</td></tr>
+          <tr><td><strong>Communication</strong></td><td>20%</td><td>Responsive clients who go silent are the highest risk signal</td></tr>
+          <tr><td><strong>Business Stability</strong></td><td>15%</td><td>Unstable businesses can't pay regardless of willingness</td></tr>
+          <tr><td><strong>Revenue Significance</strong></td><td>10%</td><td>Large clients warrant more patience but also carry more risk</td></tr>
+          <tr><td><strong>Disputes</strong></td><td>10%</td><td>Chronic disputers signal relationship or value-perception problems</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>5% Interest on Overdue Invoices (Swiss Law)</h2>
+      <div class="desc">Key legal points for ScaleMetrics AG</div>
+      <ul style="font-size:14px; padding-left:20px; display:flex; flex-direction:column; gap:8px;">
+        <li><strong>Legal basis:</strong> OR Art. 104 (Swiss Code of Obligations) -- 5% annual default interest</li>
+        <li><strong>When it applies:</strong> Automatically from the day after the invoice due date, once debtor is in default (Verzug)</li>
+        <li><strong>Formal notice (Mahnung):</strong> Send a written reminder specifying the amount, due date, and that interest will be charged. Swiss law requires a Mahnung to put the debtor in formal default if no fixed due date was agreed</li>
+        <li><strong>On invoices:</strong> Add a line: <em>"Zahlungsfrist: 30 Tage netto. Bei Verzug wird ein Verzugszins von 5% p.a. gemass OR Art. 104 erhoben."</em></li>
+        <li><strong>In AGB (General Terms):</strong> Include a clause about default interest so clients agree upfront</li>
+        <li><strong>Calculation:</strong> Interest = Outstanding Amount x 5% x (Days Overdue / 365)</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<button class="print-btn" onclick="window.print();" title="Print / Save as PDF">&#128424;</button>
+
+<script>
+  // Set today's date
+  document.getElementById('assessDate').valueAsDate = new Date();
+
+  const criteria = {};
+  let answeredCount = 0;
+  const totalCriteria = 6;
+
+  function selectOption(el, score) {
+    const parent = el.closest('.options');
+    const criterion = parent.dataset.criterion;
+    const isNew = !criteria[criterion];
+
+    // Deselect siblings
+    parent.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+
+    criteria[criterion] = {
+      score: score,
+      weight: parseInt(parent.dataset.weight),
+      label: el.querySelector('span:nth-child(3)').textContent.trim()
+    };
+
+    if (isNew) answeredCount++;
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const pct = (answeredCount / totalCriteria) * 100;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('calcBtn').disabled = answeredCount < totalCriteria;
+  }
+
+  function calculateScore() {
+    let totalWeightedScore = 0;
+    let totalWeight = 0;
+
+    Object.values(criteria).forEach(c => {
+      totalWeightedScore += (c.score / 10) * c.weight;
+      totalWeight += c.weight;
+    });
+
+    const finalScore = Math.round(totalWeightedScore);
+
+    // Determine zone
+    let zone, zoneClass, label;
+    if (finalScore >= 75) { zone = 'green'; label = 'HEALTHY CLIENT'; }
+    else if (finalScore >= 50) { zone = 'yellow'; label = 'WATCH -- ACTION NEEDED'; }
+    else if (finalScore >= 25) { zone = 'orange'; label = 'AT RISK -- IMMEDIATE ACTION'; }
+    else { zone = 'red'; label = 'CRITICAL -- STOP WORK'; }
+
+    // Show result tab
+    switchTab('result');
+    document.getElementById('noResult').style.display = 'none';
+    document.getElementById('resultPanel').classList.add('visible');
+
+    // Client summary
+    const name = document.getElementById('clientName').value || 'Unnamed Client';
+    const date = document.getElementById('assessDate').value;
+    const mrr = document.getElementById('clientMRR').value || '0';
+    const ar = document.getElementById('clientAR').value || '0';
+
+    document.getElementById('resultClientName').textContent = name;
+    document.getElementById('resultDate').textContent = date;
+    document.getElementById('resultMRR').textContent = parseInt(mrr).toLocaleString();
+    document.getElementById('resultAR').textContent = parseInt(ar).toLocaleString();
+
+    if (mrr > 0 && ar > 0) {
+      const ratio = (parseInt(ar) / parseInt(mrr)).toFixed(1);
+      let ratioColor = ratio <= 1 ? 'var(--green)' : ratio <= 2 ? 'var(--yellow)' : ratio <= 3 ? 'var(--orange)' : 'var(--red)';
+      document.getElementById('arRatio').innerHTML = `
+        <div style="font-size:24px; font-weight:700; color:${ratioColor}">${ratio}x</div>
+        <div style="font-size:11px; color:var(--text-muted)">AR / MRR Ratio</div>
+      `;
+      document.getElementById('clientSummaryCard').style.display = 'block';
+    } else if (name !== 'Unnamed Client') {
+      document.getElementById('arRatio').innerHTML = '';
+      document.getElementById('clientSummaryCard').style.display = 'block';
+    }
+
+    // Score display
+    const sd = document.getElementById('scoreDisplay');
+    sd.className = 'score-display ' + zone;
+    document.getElementById('totalScore').textContent = finalScore;
+    document.getElementById('scoreLabel').textContent = label;
+
+    // Breakdown table
+    const tbody = document.getElementById('breakdownBody');
+    tbody.innerHTML = '';
+    const labels = {
+      payment_history: 'Payment History',
+      invoice_aging: 'Invoice Aging',
+      communication: 'Communication',
+      stability: 'Business Stability',
+      revenue_significance: 'Revenue Significance',
+      disputes: 'Disputes'
+    };
+
+    Object.entries(criteria).forEach(([key, c]) => {
+      const weighted = Math.round((c.score / 10) * c.weight);
+      const pct = (c.score / 10) * 100;
+      const barColor = pct >= 70 ? 'var(--green)' : pct >= 40 ? 'var(--yellow)' : 'var(--red)';
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>${labels[key]}</strong></td>
+          <td>${c.weight}%</td>
+          <td>${c.score}/10</td>
+          <td><strong>${weighted}/${c.weight}</strong></td>
+          <td class="bar-cell">
+            <div class="mini-bar">
+              <div class="mini-bar-fill" style="width:${pct}%; background:${barColor}"></div>
+            </div>
+          </td>
+        </tr>
+      `;
+    });
+
+    // Decision & Actions
+    const dc = document.getElementById('decisionContainer');
+    const ic = document.getElementById('interestContainer');
+
+    // Shared values for interest calc
+    const arVal = parseInt(ar) || 0;
+    const dailyInterest = arVal > 0 ? (arVal * 0.05 / 365) : 0;
+    const monthlyInterest = dailyInterest * 30;
+    const yearlyInterest = arVal * 0.05;
+
+    // Determine interest conditions met
+    const hasOverdue = criteria.invoice_aging && criteria.invoice_aging.score <= 7;
+    const poorPayment = criteria.payment_history && criteria.payment_history.score <= 4;
+    const poorComms = criteria.communication && criteria.communication.score <= 3;
+    const hasDisputes = criteria.disputes && criteria.disputes.score <= 3;
+    const chargeInterest = finalScore < 75; // any non-healthy client
+
+    // Build conditions HTML
+    function conditionHTML(label, description, isMet) {
+      return `<div class="condition-card ${isMet ? 'met' : 'not-met'}">
+        <div class="cond-label">${isMet ? '&#9888;&#65039; TRIGGERED' : '&#9989; OK'} -- ${label}</div>
+        <div>${description}</div>
+      </div>`;
+    }
+
+    if (zone === 'green') {
+      dc.innerHTML = `
+        <div class="decision-box action-green">
+          <h3>&#9989; Decision: Continue Working -- Standard Terms</h3>
+          <ul>
+            <li><span class="icon">&#128176;</span> Continue all services (subscription + ad-hoc work)</li>
+            <li><span class="icon">&#128196;</span> Standard invoicing with 30-day payment terms</li>
+            <li><span class="icon">&#128200;</span> No special restrictions needed -- client is paying reliably</li>
+            <li><span class="icon">&#128197;</span> Re-assess in 3 months or if behavior changes</li>
+          </ul>
+        </div>
+      `;
+      ic.innerHTML = `
+        <div class="interest-block">
+          <div class="interest-header no">
+            <div>
+              <div class="question">Should we charge 5% interest?</div>
+            </div>
+            <div class="interest-verdict">
+              <div class="badge-icon">&#9989;</div>
+              <div class="badge">NO</div>
+            </div>
+          </div>
+          <div class="interest-body">
+            <h4>Why not?</h4>
+            <div class="interest-reason">
+              <div class="bullet no-b">&#10003;</div>
+              <div>Client is <strong>paying on time</strong> -- no overdue invoices or reliable history</div>
+            </div>
+            <div class="interest-reason">
+              <div class="bullet no-b">&#10003;</div>
+              <div>Health Score is <strong>${finalScore}/100 (Healthy)</strong> -- no risk signals detected</div>
+            </div>
+            <div class="interest-reason">
+              <div class="bullet no-b">&#10003;</div>
+              <div>Charging interest on a healthy client <strong>damages the relationship</strong> with no upside</div>
+            </div>
+            <div class="interest-when">
+              <strong>&#128161; However -- Protect Yourself</strong>
+              <p>Even though you are NOT charging interest now, make sure your AGB (General Terms) and every invoice mention the 5% default interest clause (OR Art. 104). This protects you automatically if the client's behavior changes later.</p>
+            </div>
+            <div class="interest-conditions">
+              ${conditionHTML('Overdue Invoices', 'No invoices past due date', false)}
+              ${conditionHTML('Payment Pattern', 'Pays on time consistently', false)}
+              ${conditionHTML('Communication', 'Client is responsive', false)}
+              ${conditionHTML('Disputes', 'No invoice disputes', false)}
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (zone === 'yellow') {
+      dc.innerHTML = `
+        <div class="decision-box action-yellow">
+          <h3>&#9888;&#65039; Decision: Continue with Restrictions</h3>
+          <ul>
+            <li><span class="icon">&#128683;</span> <strong>Stop ad-hoc work</strong> -- only deliver subscription services until payments are current</li>
+            <li><span class="icon">&#128231;</span> Send formal payment reminder (Mahnung) with interest calculation</li>
+            <li><span class="icon">&#128222;</span> Schedule a call with the client to discuss payment situation</li>
+            <li><span class="icon">&#128197;</span> Set a <strong>30-day deadline</strong> to clear overdue balance -- if not met, escalate to "At Risk"</li>
+            <li><span class="icon">&#128200;</span> Re-assess in 30 days</li>
+          </ul>
+        </div>
+      `;
+      ic.innerHTML = `
+        <div class="interest-block">
+          <div class="interest-header yes">
+            <div>
+              <div class="question">Should we charge 5% interest?</div>
+            </div>
+            <div class="interest-verdict">
+              <div class="badge-icon">&#9888;&#65039;</div>
+              <div class="badge">YES</div>
+            </div>
+          </div>
+          <div class="interest-body">
+            <h4>Why charge interest?</h4>
+            <div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div>Client Health Score is <strong>${finalScore}/100 (Watch)</strong> -- payment behavior is below acceptable threshold</div>
+            </div>
+            ${hasOverdue ? `<div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div>Client has <strong>overdue invoices</strong> -- interest applies automatically under Swiss law from the day after due date</div>
+            </div>` : ''}
+            ${poorPayment ? `<div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div><strong>Poor payment history</strong> -- repeated late payments show a pattern, not a one-off mistake</div>
+            </div>` : ''}
+            ${poorComms ? `<div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div><strong>Poor communication</strong> -- client is not responsive to payment reminders</div>
+            </div>` : ''}
+            <div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div>Charging interest <strong>signals professionalism</strong> and incentivizes the client to pay faster</div>
+            </div>
+
+            ${arVal > 0 ? `<div class="interest-calc-box">
+              <h5>&#128200; Interest Calculation on Outstanding CHF ${arVal.toLocaleString()}</h5>
+              <div class="calc-row">
+                <span>Outstanding Amount</span>
+                <span><strong>CHF ${arVal.toLocaleString()}</strong></span>
+              </div>
+              <div class="calc-row">
+                <span>Annual Interest Rate (OR Art. 104)</span>
+                <span><strong>5.00%</strong></span>
+              </div>
+              <div class="calc-row">
+                <span>Daily Interest</span>
+                <span><strong>CHF ${dailyInterest.toFixed(2)}</strong> / day</span>
+              </div>
+              <div class="calc-row">
+                <span>Monthly Interest (30 days)</span>
+                <span><strong>CHF ${monthlyInterest.toFixed(2)}</strong> / month</span>
+              </div>
+              <div class="calc-row total">
+                <span>Annual Interest if unpaid all year</span>
+                <span>CHF ${yearlyInterest.toFixed(2)}</span>
+              </div>
+            </div>` : `<div class="interest-calc-box">
+              <h5>&#128200; Enter Outstanding Receivables to See Calculation</h5>
+              <p style="font-size:13px; color:var(--text-muted);">Go back to "Assess Client" and enter the Total Outstanding Receivables (CHF) to see the exact interest breakdown.</p>
+            </div>`}
+
+            <div class="interest-when">
+              <strong>&#128221; What to do now</strong>
+              <p>1. Send a formal Mahnung (payment reminder) referencing OR Art. 104<br>
+              2. State the overdue amount and that 5% annual interest applies from the day after the due date<br>
+              3. Include the interest amount on the next invoice or as a separate interest note<br>
+              4. Give a 30-day deadline to clear the balance</p>
+            </div>
+
+            <div class="interest-conditions">
+              ${conditionHTML('Overdue Invoices', hasOverdue ? 'Invoices past due date' : 'No current overdue', hasOverdue)}
+              ${conditionHTML('Payment Pattern', poorPayment ? 'History of late payments' : 'Payment history acceptable', poorPayment)}
+              ${conditionHTML('Communication', poorComms ? 'Not responsive to reminders' : 'Client is responsive', poorComms)}
+              ${conditionHTML('Disputes', hasDisputes ? 'Disputes invoices frequently' : 'No major disputes', hasDisputes)}
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (zone === 'orange') {
+      dc.innerHTML = `
+        <div class="decision-box action-orange">
+          <h3>&#128680; Decision: Restrict Services -- Require Prepayment</h3>
+          <ul>
+            <li><span class="icon">&#128274;</span> <strong>Require prepayment</strong> for any future work (subscription or ad-hoc)</li>
+            <li><span class="icon">&#128683;</span> <strong>No new ad-hoc projects</strong> until all outstanding invoices are paid</li>
+            <li><span class="icon">&#128231;</span> Send formal 2nd/3rd reminder (Mahnung) with clear deadline</li>
+            <li><span class="icon">&#128222;</span> CEO escalation call: discuss payment plan or service suspension</li>
+            <li><span class="icon">&#128197;</span> Set <strong>14-day deadline</strong> -- if no payment, move to Critical</li>
+            <li><span class="icon">&#128221;</span> Document everything for potential legal proceedings</li>
+          </ul>
+        </div>
+      `;
+      ic.innerHTML = `
+        <div class="interest-block">
+          <div class="interest-header yes">
+            <div>
+              <div class="question">Should we charge 5% interest?</div>
+            </div>
+            <div class="interest-verdict">
+              <div class="badge-icon">&#128680;</div>
+              <div class="badge">YES + ENFORCE</div>
+            </div>
+          </div>
+          <div class="interest-body">
+            <h4>Why charge and enforce interest?</h4>
+            <div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div>Client Health Score is <strong>${finalScore}/100 (At Risk)</strong> -- this is a serious payment problem, not a minor delay</div>
+            </div>
+            ${hasOverdue ? `<div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div><strong>Overdue invoices</strong> -- interest is your legal right and should be enforced to recover losses</div>
+            </div>` : ''}
+            ${poorPayment ? `<div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div><strong>Chronic late payment</strong> -- this client has a pattern of not paying on time</div>
+            </div>` : ''}
+            ${poorComms ? `<div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div><strong>Unresponsive</strong> -- client ignores reminders, formal enforcement is needed</div>
+            </div>` : ''}
+            <div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div>At this risk level, <strong>not charging interest signals that late payment has no consequences</strong></div>
+            </div>
+
+            ${arVal > 0 ? `<div class="interest-calc-box">
+              <h5>&#128200; Interest Calculation on Outstanding CHF ${arVal.toLocaleString()}</h5>
+              <div class="calc-row">
+                <span>Outstanding Amount</span>
+                <span><strong>CHF ${arVal.toLocaleString()}</strong></span>
+              </div>
+              <div class="calc-row">
+                <span>Annual Interest Rate (OR Art. 104)</span>
+                <span><strong>5.00%</strong></span>
+              </div>
+              <div class="calc-row">
+                <span>Daily Interest</span>
+                <span><strong>CHF ${dailyInterest.toFixed(2)}</strong> / day</span>
+              </div>
+              <div class="calc-row">
+                <span>Monthly Interest (30 days)</span>
+                <span><strong>CHF ${monthlyInterest.toFixed(2)}</strong> / month</span>
+              </div>
+              <div class="calc-row total">
+                <span>Annual Interest if unpaid all year</span>
+                <span>CHF ${yearlyInterest.toFixed(2)}</span>
+              </div>
+            </div>` : `<div class="interest-calc-box">
+              <h5>&#128200; Enter Outstanding Receivables to See Calculation</h5>
+              <p style="font-size:13px; color:var(--text-muted);">Go back to "Assess Client" and enter the Total Outstanding Receivables (CHF) to see the exact interest breakdown.</p>
+            </div>`}
+
+            <div class="interest-when">
+              <strong>&#128221; What to do now -- Escalated Enforcement</strong>
+              <p>1. Send a <strong>registered letter (Einschreiben)</strong> as formal notice with interest calculation<br>
+              2. Reference <strong>OR Art. 104</strong> and state the total amount including interest<br>
+              3. State clearly: continued non-payment will result in <strong>service suspension</strong> and potential <strong>Betreibung</strong> (Swiss debt enforcement)<br>
+              4. Give a <strong>14-day final deadline</strong></p>
+            </div>
+
+            <div class="interest-conditions">
+              ${conditionHTML('Overdue Invoices', hasOverdue ? 'Invoices significantly past due' : 'Check invoice aging', hasOverdue)}
+              ${conditionHTML('Payment Pattern', poorPayment ? 'Chronic late payer' : 'Some payment issues', poorPayment)}
+              ${conditionHTML('Communication', poorComms ? 'Ignores payment reminders' : 'Communication needs work', poorComms)}
+              ${conditionHTML('Disputes', hasDisputes ? 'Frequent invoice disputes' : 'Disputes manageable', hasDisputes)}
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      dc.innerHTML = `
+        <div class="decision-box action-red">
+          <h3>&#9940; Decision: STOP ALL WORK IMMEDIATELY</h3>
+          <ul>
+            <li><span class="icon">&#128683;</span> <strong>Cease all services</strong> -- subscription and ad-hoc, effective immediately</li>
+            <li><span class="icon">&#128231;</span> Send final demand letter (letzte Mahnung) via registered mail (Einschreiben)</li>
+            <li><span class="icon">&#9878;&#65039;</span> <strong>Initiate debt collection</strong> (Betreibung) through the local Betreibungsamt if no response within 10 days</li>
+            <li><span class="icon">&#128221;</span> Consult with legal advisor about filing a Betreibungsbegehren</li>
+            <li><span class="icon">&#128274;</span> Preserve all project deliverables and access controls</li>
+            <li><span class="icon">&#128200;</span> Write off revenue from forecasts and plan for the loss</li>
+          </ul>
+        </div>
+      `;
+      ic.innerHTML = `
+        <div class="interest-block">
+          <div class="interest-header yes" style="background: linear-gradient(135deg, #991b1b, #7f1d1d);">
+            <div>
+              <div class="question">Should we charge 5% interest?</div>
+            </div>
+            <div class="interest-verdict">
+              <div class="badge-icon">&#9940;</div>
+              <div class="badge">YES + LEGAL</div>
+            </div>
+          </div>
+          <div class="interest-body">
+            <h4>Why charge interest with full legal enforcement?</h4>
+            <div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div>Client Health Score is <strong>${finalScore}/100 (Critical)</strong> -- this client is a debt risk, not a late payer</div>
+            </div>
+            <div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div>Work has been <strong>stopped</strong> -- interest is now part of your <strong>total legal claim</strong></div>
+            </div>
+            <div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div>Interest amount <strong>must be included in the Betreibungsbegehren</strong> (debt enforcement filing)</div>
+            </div>
+            <div class="interest-reason">
+              <div class="bullet yes-b">!</div>
+              <div>Every day you delay enforcement, the <strong>probability of recovery decreases</strong></div>
+            </div>
+
+            ${arVal > 0 ? `<div class="interest-calc-box">
+              <h5>&#128200; Total Claim Calculation -- CHF ${arVal.toLocaleString()}</h5>
+              <div class="calc-row">
+                <span>Principal (Outstanding Invoices)</span>
+                <span><strong>CHF ${arVal.toLocaleString()}</strong></span>
+              </div>
+              <div class="calc-row">
+                <span>Annual Interest Rate (OR Art. 104)</span>
+                <span><strong>5.00%</strong></span>
+              </div>
+              <div class="calc-row">
+                <span>Daily Interest Accruing</span>
+                <span><strong>CHF ${dailyInterest.toFixed(2)}</strong> / day</span>
+              </div>
+              <div class="calc-row">
+                <span>Monthly Interest (30 days)</span>
+                <span><strong>CHF ${monthlyInterest.toFixed(2)}</strong> / month</span>
+              </div>
+              <div class="calc-row total">
+                <span>Total Claim (Principal + 1 Year Interest)</span>
+                <span>CHF ${(arVal + yearlyInterest).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+              </div>
+            </div>` : `<div class="interest-calc-box">
+              <h5>&#128200; Enter Outstanding Receivables to See Total Claim</h5>
+              <p style="font-size:13px; color:var(--text-muted);">Go back to "Assess Client" and enter the Total Outstanding Receivables (CHF) to calculate the full legal claim amount.</p>
+            </div>`}
+
+            <div class="interest-when" style="background:#fef2f2; border-left-color:var(--red);">
+              <strong>&#9878;&#65039; Immediate Legal Steps</strong>
+              <p>1. Send <strong>final demand (letzte Mahnung)</strong> via registered mail stating total amount + interest<br>
+              2. If no payment within <strong>10 days</strong>, file a <strong>Betreibungsbegehren</strong> at your local Betreibungsamt<br>
+              3. The Betreibungsbegehren must include: principal amount + interest from due date + interest rate (5%)<br>
+              4. Consult a lawyer if the amount exceeds CHF 30,000 or if the client files a Rechtsvorschlag (objection)</p>
+            </div>
+
+            <div class="interest-conditions">
+              ${conditionHTML('Overdue Invoices', hasOverdue ? 'Severely overdue -- legal threshold' : 'Check actual aging', true)}
+              ${conditionHTML('Payment Pattern', 'Client has failed to pay', true)}
+              ${conditionHTML('Communication', poorComms ? 'Client is unreachable' : 'Communication has broken down', true)}
+              ${conditionHTML('Disputes', hasDisputes ? 'Active disputes -- document for court' : 'No disputes to complicate collection', hasDisputes)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Smooth scroll to top of result
+    document.getElementById('scoreDisplay').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', t.textContent.includes(name === 'assess' ? 'Assess' : name === 'result' ? 'Decision' : 'How'));
+    });
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+  }
+
+  function resetAll() {
+    criteria.length = 0;
+    Object.keys(criteria).forEach(k => delete criteria[k]);
+    answeredCount = 0;
+    document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+    document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+    document.getElementById('clientName').value = '';
+    document.getElementById('clientMRR').value = '';
+    document.getElementById('clientAR').value = '';
+    document.getElementById('assessDate').valueAsDate = new Date();
+    document.getElementById('resultPanel').classList.remove('visible');
+    document.getElementById('noResult').style.display = 'block';
+    updateProgress();
+    switchTab('assess');
+  }
+</script>
+
+</body>
+</html>
